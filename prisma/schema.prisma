@@ -1,0 +1,162 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ===================== AUTH =====================
+
+model User {
+  id             String    @id @default(cuid())
+  name           String
+  email          String    @unique
+  hashedPassword String
+  role           String    @default("attorney") // attorney | staff | admin
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  leads          Lead[]
+  todos          Todo[]
+  events         Event[]
+}
+
+// ===================== LEADS / CLIENTS =====================
+
+model Lead {
+  id                String     @id @default(cuid())
+  // Personal Info
+  firstName         String
+  lastName          String
+  email             String?
+  phone             String?
+  // Address
+  street            String?
+  city              String?
+  state             String?
+  zip               String?
+  // Case Info
+  caseType          String     // immigration | family | criminal | other
+  caseSubtype       String?    // asylum | deportation | family_visa | naturalization | other
+  description       String?
+  legalEvaluation   String?
+  consultationDate  DateTime?
+  // Status
+  status            String     @default("lead") // lead | consultation_scheduled | retained | rejected
+  // Relations
+  assignedToId      String?
+  assignedTo        User?      @relation(fields: [assignedToId], references: [id])
+  contract          Contract?
+  events            Event[]
+  todos             Todo[]
+  payments          Payment[]
+  documents         Document[]
+  // Timestamps
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  // Case number (auto-generated)
+  caseNumber        String?    @unique
+}
+
+// ===================== CONTRACTS =====================
+
+model Contract {
+  id              String   @id @default(cuid())
+  leadId          String   @unique
+  lead            Lead     @relation(fields: [leadId], references: [id])
+  // Contract details
+  servicesEn      String   // Services description in English
+  servicesEs      String   // Services description in Spanish
+  totalFee        Float
+  paymentPlan     String?  // JSON string with payment schedule
+  // Status
+  status          String   @default("draft") // draft | sent | signed | cancelled
+  signedDate      DateTime?
+  // File references
+  docxUrl         String?
+  pdfUrl          String?
+  dropboxPath     String?
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ===================== PAYMENTS =====================
+
+model Payment {
+  id          String   @id @default(cuid())
+  leadId      String
+  lead        Lead     @relation(fields: [leadId], references: [id])
+  amount      Float
+  dueDate     DateTime
+  paidDate    DateTime?
+  status      String   @default("pending") // pending | paid | overdue | cancelled
+  method      String?  // cash | check | card | transfer
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ===================== CALENDAR / EVENTS =====================
+
+model Event {
+  id              String   @id @default(cuid())
+  title           String
+  description     String?
+  startDate       DateTime
+  endDate         DateTime?
+  allDay          Boolean  @default(false)
+  // Color coding
+  eventType       String   // court_deadline | hearing | payment | uscis | internal
+  color           String   // red | orange | yellow | green | blue
+  // Relations
+  leadId          String?
+  lead            Lead?    @relation(fields: [leadId], references: [id])
+  createdById     String
+  createdBy       User     @relation(fields: [createdById], references: [id])
+  // Alerts
+  alert10Days     Boolean  @default(true)
+  alert5Days      Boolean  @default(true)
+  alert1Day       Boolean  @default(true)
+  alertSameDay    Boolean  @default(true)
+  // External sync
+  googleCalendarId String?
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ===================== TODOS =====================
+
+model Todo {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  dueDate     DateTime?
+  priority    String    @default("medium") // low | medium | high | urgent
+  status      String    @default("pending") // pending | in_progress | completed | cancelled
+  // Relations
+  leadId      String?
+  lead        Lead?     @relation(fields: [leadId], references: [id])
+  assignedToId String
+  assignedTo  User      @relation(fields: [assignedToId], references: [id])
+  // Timestamps
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  completedAt DateTime?
+}
+
+// ===================== DOCUMENTS =====================
+
+model Document {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   // client_doc | form | motion | correspondence | contract
+  dropboxPath String?
+  localPath   String?
+  leadId      String
+  lead        Lead     @relation(fields: [leadId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

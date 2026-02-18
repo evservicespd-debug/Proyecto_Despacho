@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-gray-50 text-gray-900 antialiased;
+  }
+}
+
+@layer components {
+  .status-lead { @apply bg-gray-100 text-gray-700; }
+  .status-consultation { @apply bg-blue-100 text-blue-700; }
+  .status-retained { @apply bg-green-100 text-green-700; }
+  .status-rejected { @apply bg-red-100 text-red-700; }
+
+  .priority-low { @apply bg-gray-100 text-gray-600; }
+  .priority-medium { @apply bg-blue-100 text-blue-600; }
+  .priority-high { @apply bg-orange-100 text-orange-600; }
+  .priority-urgent { @apply bg-red-100 text-red-600; }
+
+  .event-court_deadline { @apply border-l-4 border-red-500 bg-red-50; }
+  .event-hearing { @apply border-l-4 border-orange-500 bg-orange-50; }
+  .event-payment { @apply border-l-4 border-yellow-500 bg-yellow-50; }
+  .event-uscis { @apply border-l-4 border-green-500 bg-green-50; }
+  .event-internal { @apply border-l-4 border-blue-500 bg-blue-50; }
+}
